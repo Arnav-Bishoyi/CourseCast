@@ -1,4 +1,4 @@
-"""Evaluate UCSD seat-at-ticket forecasts and export supported replay selections."""
+"""Evaluate UIUC seat-at-ticket forecasts and export supported replay selections."""
 
 import argparse
 from pathlib import Path
@@ -68,27 +68,38 @@ def iso_utc(values):
     )
 
 
+def training_mask(examples, origin_ms, cutoff):
+    # The requested ticket and its label observation must precede evaluation.
+    return (
+        (origin_ms < cutoff)
+        & (examples["ticket_ms"] < cutoff)
+        & (examples["label_ms"] < cutoff)
+    )
+
+
+def status_baseline(train_labels, train_open, test_open):
+    rates = train_labels.groupby(np.asarray(train_open)).mean()
+    return test_open.map(rates).fillna(train_labels.mean()).to_numpy()
+
+
 def evaluate(observations, examples, cutoff, hours, baseline_only):
     origin_ms = observations["observed_ms"].to_numpy()[examples["origin_index"]]
     before_cutoff = origin_ms < cutoff
-    # Both the requested ticket and the observation used as its label must
-    # precede the first test origin.
-    known = (examples["ticket_ms"] < cutoff) & (examples["label_ms"] < cutoff)
-    train = examples.loc[before_cutoff & known]
+    in_training = training_mask(examples, origin_ms, cutoff)
+    train = examples.loc[in_training]
     test = examples.loc[~before_cutoff]
     missing = len(observations) - len(examples)
     print(f"\n{hours}h | candidates={len(observations):,}, labelled={len(examples):,}, "
           f"missing ticket observations={missing:,}, coverage={len(examples)/len(observations):.2%}")
-    print(f"Excluded across split cutoff: {(before_cutoff & ~known).sum():,}")
+    print(f"Excluded across split cutoff: {(before_cutoff & ~in_training).sum():,}")
     if train.empty or test.empty:
         raise ValueError(f"{hours}h horizon has an empty chronological split")
     for name, split in (("Train", train), ("Test", test)):
         print(f"{name}: {len(split):,} examples, open rate={split['label'].mean():.4%}")
 
     current_open = observations["available"].gt(0)
-    rates = train.groupby(current_open.to_numpy()[train["origin_index"]])["label"].mean()
-    baseline = (
-        current_open.iloc[test["origin_index"]].map(rates).fillna(train["label"].mean()).to_numpy()
+    baseline = status_baseline(
+        train["label"], current_open.iloc[train["origin_index"]], current_open.iloc[test["origin_index"]]
     )
     y_test = test["label"].to_numpy()
     baseline_score = brier_score(y_test, baseline)

@@ -95,13 +95,30 @@ through May 16, 2023 UTC, after the Winter training cutoff.
 | 48 h | 990,290 | 46,673 | 95.50% | 0.03326631 | 0.03496350 | 0.16195514 |
 
 Persistence assigns 1 to sections open at the origin and 0 to closed sections.
-The status baseline beat persistence at all three horizons. At 24 hours it
-improved Brier score by 2.75% relative to persistence. For sections open at the
-origin, it predicted 97.11% open at the ticket and observed 98.54%. For closed
-sections it predicted 6.50% open and observed 5.92%. These are row-weighted
-results with repeated observations of individual sections. The 24-hour Spring
-score was higher than the 0.00175261 Winter score. The transfer command only
-reports metrics and leaves the app CSV in place.
+The improvement is persistence Brier minus status baseline Brier, so positive
+values favor the status baseline. The 95% intervals use 2,000 paired bootstrap
+draws with whole sections as the resampling unit. Each draw preserves the
+row-weighted score and uses the same rows for both forecasts. The intervals
+describe variability across sections in this benchmark term.
+
+| Horizon | Labelled sections | Brier improvement | 95% section bootstrap interval |
+| --- | ---: | ---: | ---: |
+| 6 h | 113 | +0.00012957 | [−0.00000749, +0.00027445] |
+| 24 h | 113 | +0.00061794 | [+0.00009972, +0.00117347] |
+| 48 h | 93 | +0.00169718 | [+0.00066009, +0.00287619] |
+
+The 24-hour improvement is 2.75% relative to persistence. Most of the gain came
+from sections closed at the origin. At 6 hours the interval includes zero. At
+24 and 48 hours the intervals favor the status baseline on this benchmark.
+
+| 24-hour origin status | Labelled rows | Predicted open | Observed open | Brier improvement |
+| --- | ---: | ---: | ---: | ---: |
+| Closed | 176,019 | 6.50% | 5.92% | +0.00347132 |
+| Open | 829,555 | 97.11% | 98.54% | +0.00001249 |
+
+The 24-hour Spring Brier score was higher than the 0.00175261 Winter score.
+The transfer command only reports metrics. The app continues to use its
+separately generated forecast CSV.
 
 ## App handoff
 

@@ -1,4 +1,4 @@
-"""Evaluate UIUC seat-at-ticket forecasts and export supported replay selections."""
+"""Evaluate historical seat-at-ticket forecasts and export supported replay selections."""
 
 import argparse
 from pathlib import Path

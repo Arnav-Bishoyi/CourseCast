@@ -1,4 +1,4 @@
-"""Clean one term of raw UIUC WebReg snapshots for historical replay."""
+"""Clean one term of raw benchmark enrollment snapshots for historical replay."""
 
 import argparse
 import re

@@ -3,8 +3,10 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from backend.demo import load_sections, load_forecasts
+from backend.replay import router as replay_router
 
 app = FastAPI(title="CourseCast demo API", version="0.1.0")
+app.include_router(replay_router)
 
 class ForecastRequest(BaseModel):
     term: str = Field(min_length=1)

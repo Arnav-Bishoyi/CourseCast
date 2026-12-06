@@ -1,0 +1,4 @@
+source_term,section_id,source_course,section_code,origin_at,ticket_at,probability,model_version
+WI23G,009876,MATH 280A,B00,2022-11-15T17:00:00Z,2022-11-16T17:00:00Z,0.35,fixture-v1
+WI23G,001234,CSE 202,A00,2022-11-15T17:00:00Z,2022-11-17T17:00:00Z,0,fixture-v1
+WI23G,001234,CSE 202,A00,2022-11-15T17:00:00Z,2022-11-16T17:00:00Z,0.72,fixture-v1

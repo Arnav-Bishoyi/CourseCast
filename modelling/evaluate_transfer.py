@@ -3,12 +3,11 @@
 import argparse
 from pathlib import Path
 
-import pandas as pd
-
 from evaluation.forecast_eval import brier_score
 from modelling.train_forecast import (
     as_utc,
     build_examples,
+    parse_cutoff,
     read_observations,
     status_baseline,
     training_mask,
@@ -64,13 +63,10 @@ def main():
     args = parser.parse_args()
 
     try:
-        timestamp = pd.Timestamp(args.train_cutoff)
-        if timestamp.tzinfo is None:
-            raise ValueError("Training cutoff must include a UTC offset")
         evaluate_transfer(
             read_observations(args.train),
             read_observations(args.holdout),
-            timestamp.as_unit("ms").value,
+            parse_cutoff(args.train_cutoff),
             args.horizons,
         )
     except (OSError, ValueError) as exc:

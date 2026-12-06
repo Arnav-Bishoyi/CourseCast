@@ -58,6 +58,13 @@ def build_examples(observations, hours):
     return pd.concat(parts, ignore_index=True)
 
 
+def parse_cutoff(value):
+    timestamp = pd.Timestamp(value)
+    if timestamp.tzinfo is None:
+        raise ValueError("Test cutoff must include a UTC offset")
+    return int(timestamp.as_unit("ms").asm8.astype("int64"))
+
+
 def as_utc(values):
     return pd.to_datetime(values, unit="ms", utc=True)
 
@@ -204,10 +211,7 @@ def main():
     try:
         observations = read_observations(args.observations)
         if args.cutoff:
-            timestamp = pd.Timestamp(args.cutoff)
-            if timestamp.tzinfo is None:
-                raise ValueError("Test cutoff must include a UTC offset")
-            cutoff = timestamp.as_unit("ms").value
+            cutoff = parse_cutoff(args.cutoff)
         else:
             times = observations["observed_ms"].to_numpy()
             index = int(len(times) * 0.8)

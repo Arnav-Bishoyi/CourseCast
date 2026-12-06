@@ -1,20 +1,19 @@
 # CourseCast: UCSD → UIUC course labels
 
-Copy this package's contents into the CourseCast repository root. This script
-uses Python's standard library; there are no new dependencies.
+Run the mapper from the CourseCast repository root using Python's standard library.
 
 1. Download one CSV from [UCSD Winter 2023 Grad raw data](https://github.com/UCSD-Historical-Enrollment-Data/2023WinterGrad/tree/main/raw)
    to a local folder outside the repo. The example assumes `D:\UCSD\WI23G\raw`.
 2. In PowerShell, from the CourseCast root, run:
 
    ```powershell
-   python scripts/map_ucsd_courses.py "D:\UCSD\WI23G\raw\enrollment_2022-11-05T20_09_38_WI23G.csv" "data/live/wi23g_sample_annotated.csv" --term WI23G
+   python scripts/map_courses.py "D:\UCSD\WI23G\raw\enrollment_2022-11-05T20_09_38_WI23G.csv" "data/live/wi23g_sample_annotated.csv" --term WI23G
    ```
 
 3. Once the sample looks right, point the same command at the full raw folder:
 
    ```powershell
-   python scripts/map_ucsd_courses.py "D:\UCSD\WI23G\raw" "data/live/wi23g_annotated.csv" --term WI23G
+   python scripts/map_courses.py "D:\UCSD\WI23G\raw" "data/live/wi23g_annotated.csv" --term WI23G
    ```
 
 Run once per source term. Use your own paths if they differ; you can substitute
@@ -27,7 +26,7 @@ the UI. The label names UCSD as the source and shows a UIUC analog where one
 exists. Use source institution + term + section ID for modelling joins.
 Multiple UCSD courses may share a UIUC analog; never merge them on that label.
 
-Edit `mappings/ucsd_uiuc.csv` to add reviewed matches. These are catalog-based
+Edit `mappings/uiuc.csv` to add reviewed matches. These are catalog-based
 topic comparisons, not transfer-credit decisions. `partial_overlap` means the
 courses cover only some of the same material. Unmapped courses keep their
 original names, and the script prints the most common ones for review.

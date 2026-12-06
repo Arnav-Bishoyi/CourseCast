@@ -11,7 +11,7 @@ ADDED = (
     "mapping_status", "mapping_note", "course_display_label",
 )
 REQUIRED = {"time", "subj_course_id", "sec_id", "available", "total", "waitlist", "enrolled_ct"}
-DEFAULT_MAP = Path(__file__).resolve().parents[1] / "mappings" / "ucsd_uiuc.csv"
+DEFAULT_MAP = Path(__file__).resolve().parents[1] / "mappings" / "uiuc.csv"
 
 
 def course_key(value):

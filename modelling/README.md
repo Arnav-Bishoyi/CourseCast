@@ -116,5 +116,5 @@ unsupported selections.
 
 ```csv
 source_term,section_id,source_course,section_code,origin_at,ticket_at,probability,model_version
-WI23G,098044,MATH 270B,A00,2023-02-01T18:46:46.558Z,2023-02-02T00:46:46.558Z,0.9861743101265653,status-baseline-v1
+WI23G,102387,CSE 240B,A00,2023-02-01T18:55:51.823Z,2023-02-02T18:55:51.823Z,0.06501545007364054,status-baseline-v1
 ```

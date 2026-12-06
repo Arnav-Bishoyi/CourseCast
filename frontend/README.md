@@ -72,9 +72,9 @@ match the same exact key. Valid keys absent from the export return
 `forecast_status: "unavailable"` with a null probability. A missing, empty,
 or malformed export returns HTTP 503 on the replay routes.
 
-The replay source is the UCSD Historical Enrollment Data project.
-[UCSD Winter 2023 graduate snapshots](https://github.com/UCSD-Historical-Enrollment-Data/2023WinterGrad/tree/main/raw)
-· [UCSD Historical Enrollment Data index](https://github.com/UCSD-Historical-Enrollment-Data/UCSDHistEnrollData)
+The UIUC course picker displays reviewed analogs for an external historical benchmark. These results have not been validated on UIUC enrollment data.
+[Winter 2023 graduate snapshots](https://github.com/UCSD-Historical-Enrollment-Data/2023WinterGrad/tree/main/raw)
+· [Historical benchmark data index](https://github.com/UCSD-Historical-Enrollment-Data/UCSDHistEnrollData)
 
 ## Synthetic demo and tests
 

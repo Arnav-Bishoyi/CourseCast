@@ -1,20 +1,22 @@
-# CourseCast historical UCSD replay
+# CourseCast UIUC forecasting prototype
 
-The replay estimates whether UCSD WebReg shows at least one available seat at
-the requested ticket time. A section may close and reopen before the ticket.
-The CSV reports probabilities for recorded UCSD sections from Winter 2023
-graduate enrollment (WI23G). It uses the original course and section labels.
+CourseCast is a UIUC seat-availability prototype. The replay estimates whether
+a section in an external historical enrollment benchmark had at least one
+available seat at the ticket time, including after a reopening. The export
+uses the benchmark's original section identifiers. The app can display
+reviewed UIUC course analogs. Forecast accuracy on UIUC sections remains
+unmeasured.
 
 ## Regenerate the export
 
 From the repository root, put the raw CSVs in `data/raw/WI23G/`. The source
-is the [UCSD Winter 2023 Grad raw folder](https://github.com/UCSD-Historical-Enrollment-Data/2023WinterGrad/tree/main/raw).
+is the [Winter 2023 graduate benchmark snapshots](https://github.com/UCSD-Historical-Enrollment-Data/2023WinterGrad/tree/main/raw).
 Keep raw inputs and generated outputs local.
 
 ```text
 python -m pip install pandas numpy scikit-learn tzdata
 python -m modelling.prepare_data data/raw/WI23G --term WI23G --output data/live/wi23g_observations.csv
-python -m modelling.train_forecast data/live/wi23g_observations.csv --horizons 6 24 48 --output data/live/forecast_predictions.csv
+python -m modelling.train_forecast data/live/wi23g_observations.csv --horizons 6 24 48 --prefer-course "CSE 240B" --output data/live/forecast_predictions.csv
 ```
 
 These commands also work in PowerShell. CPU is sufficient. The modelling
@@ -65,15 +67,50 @@ Label coverage is the fraction of usable origins matched to an observation
 near the ticket, before applying the chronological split. The baseline had
 the lower Brier score at all three horizons, so the export uses
 `status-baseline-v1`. Scores summarize repeated observations of the same
-sections within one UCSD graduate term. The same comparison was used for model
-selection. Accuracy on other terms or at UIUC remains unmeasured.
+sections within one graduate benchmark term. The same comparison was used for model
+selection. See the later-term evaluation below for the separate Spring
+holdout. Accuracy at UIUC remains unmeasured.
+
+## Spring 2023 holdout
+
+The baseline uses the original WI23G training cutoff and rates. The Spring
+labels are used only for scoring. Download the Spring 2023 raw CSVs into
+`data/raw/SP23/`. This run used 121 CSVs from the source revision linked below.
+The course filter selects 200-level CSE, COGS, MATH, and ECE sections before
+applying the same cleaning and label rules used for WI23G. [Spring 2023 benchmark snapshots](https://github.com/UCSD-Historical-Enrollment-Data/2023Spring/tree/d9399ad7de9019046072dbc45ad635233a9535a4/raw)
+
+```text
+python -m modelling.prepare_data data/raw/SP23 --term SP23G --course-pattern "(CSE|COGS|MATH|ECE) 2[0-9]{2}[A-Z]*" --output data/live/sp23g_observations.csv
+python -m modelling.evaluate_transfer data/live/wi23g_observations.csv data/live/sp23g_observations.csv --train-cutoff 2023-02-01T18:46:46.558Z --horizons 6 24 48
+```
+
+The course filter kept 3,429,139 rows. Capacity checks left 1,036,963 usable
+observations across 113 sections. Spring observations ran from February 16
+through May 16, 2023 UTC, after the Winter training cutoff.
+
+| Horizon | Labelled Spring rows | Missing ticket observation | Label coverage | Status baseline Brier | Persistence Brier | Overall training rate Brier |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 h | 1,025,790 | 11,173 | 98.92% | 0.01020685 | 0.01033642 | 0.15906554 |
+| 24 h | 1,005,574 | 31,389 | 96.97% | 0.02182894 | 0.02244688 | 0.16065981 |
+| 48 h | 990,290 | 46,673 | 95.50% | 0.03326631 | 0.03496350 | 0.16195514 |
+
+Persistence assigns 1 to sections open at the origin and 0 to closed sections.
+The status baseline beat persistence at all three horizons. At 24 hours it
+improved Brier score by 2.75% relative to persistence. For sections open at the
+origin, it predicted 97.11% open at the ticket and observed 98.54%. For closed
+sections it predicted 6.50% open and observed 5.92%. These are row-weighted
+results with repeated observations of individual sections. The 24-hour Spring
+score was higher than the 0.00175261 Winter score. The transfer command only
+reports metrics and leaves the app CSV in place.
 
 ## App handoff
 
 The full export contains 36 predictions for 12 sections and one replay origin
 per section. The exporter chooses origins with 24-hour support, prioritizes
 origins with additional supported horizons, and includes different courses
-first. IDs are strings. Both timestamps use UTC with a trailing `Z`.
+first. The preferred source course has the reviewed UIUC CS 533 analog, so the
+UI has a supported choice. Course preference only affects which sections
+are exported. IDs are strings. Both timestamps use UTC with a trailing `Z`.
 Match on the exact term, section ID, origin, and ticket. Absent keys indicate
 unsupported selections.
 

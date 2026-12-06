@@ -153,7 +153,7 @@ def compare_logistic(observations, current_open, train, test, baseline, baseline
     return (probability, "logistic-v1") if score < baseline_score else (baseline, "status-baseline-v1")
 
 
-def export_replay(observations, predictions, output, max_sections):
+def export_replay(observations, predictions, output, max_sections, preferred_courses):
     primary = predictions[24][["origin_index"]].copy()
     primary["supported_horizons"] = np.sum(
         [primary["origin_index"].isin(horizon["origin_index"]) for horizon in predictions.values()],
@@ -170,7 +170,11 @@ def export_replay(observations, predictions, output, max_sections):
     ).drop_duplicates("section_id")
     # Include different courses first so the course picker has useful choices.
     first_for_course = ~primary["source_course"].duplicated()
-    selected = pd.concat([primary[first_for_course], primary[~first_for_course]]).head(max_sections)
+    selected = pd.concat([primary[first_for_course], primary[~first_for_course]])
+    if preferred_courses:
+        preferred = selected["source_course"].isin(preferred_courses)
+        selected = pd.concat([selected[preferred], selected[~preferred]])
+    selected = selected.head(max_sections)
     rows = pd.concat([
         frame.loc[frame["origin_index"].isin(selected["origin_index"])]
         for frame in predictions.values()
@@ -202,6 +206,10 @@ def main():
     parser.add_argument("--horizons", nargs="+", type=int, choices=[6, 24, 48], default=[24])
     parser.add_argument("--max-sections", type=int, default=12)
     parser.add_argument("--baseline-only", action="store_true")
+    parser.add_argument(
+        "--prefer-course", action="append", default=[],
+        help="Prioritize one original course code for the replay picker. May be repeated.",
+    )
     args = parser.parse_args()
     if 24 not in args.horizons or args.max_sections < 1:
         parser.error("Include the 24h horizon and choose a positive --max-sections")
@@ -222,7 +230,7 @@ def main():
             examples = build_examples(observations, hours)
             predictions[hours] = evaluate(observations, examples, cutoff, hours, args.baseline_only)
             del examples
-        export_replay(observations, predictions, args.output, args.max_sections)
+        export_replay(observations, predictions, args.output, args.max_sections, args.prefer_course)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 

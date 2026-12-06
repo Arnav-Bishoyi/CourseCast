@@ -1,0 +1,8 @@
+ucsd_course,uiuc_course,match_type,note
+CSE 202,CS 573,topic_analog,Graduate algorithm design and analysis
+CSE 221,CS 523,topic_analog,Graduate operating systems
+CSE 240B,CS 533,topic_analog,Parallel computer architecture
+CSE 100,CS 225,topic_analog,Data structures with different scope and prerequisites
+CSE 100R,CS 225,topic_analog,Data structures with different scope and prerequisites
+CSE 101,CS 374,partial_overlap,Algorithms overlap; CS 374 also covers models of computation
+CSE 105,CS 374,partial_overlap,Computability overlap; CS 374 also covers algorithms

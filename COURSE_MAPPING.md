@@ -21,9 +21,10 @@ Run once per source term. Use your own paths if they differ; you can substitute
 can be large; keep it out of Git. Reusing an output path replaces that output.
 
 The input columns and values are preserved, including the original course
-code, section ID, timestamp, and seat counts. Use `course_display_label` in
-the UI. The label names UCSD as the source and shows a UIUC analog where one
-exists. Use source institution + term + section ID for modelling joins.
+code, section ID, timestamp, and seat counts. `course_display_label` includes
+source details for developer inspection. The Illinois forecast view uses the
+mapped UIUC course code and keeps source identifiers in internal lookups. Use
+source institution + term + section ID for modelling joins.
 Multiple UCSD courses may share a UIUC analog; never merge them on that label.
 
 Edit `mappings/uiuc.csv` to add reviewed matches. These are catalog-based

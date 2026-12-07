@@ -2,7 +2,7 @@ import logging
 import os
 from base64 import b64encode
 from collections import defaultdict
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -16,6 +16,8 @@ CHICAGO = ZoneInfo("America/Chicago")
 FRONTEND = Path(__file__).resolve().parent
 FORECAST = "Illinois forecasts"
 DEMO = "Synthetic demo"
+HISTORICAL_CALENDAR = "Historical replay"
+SPRING_CALENDAR = "Spring 2027"
 LOGGER = logging.getLogger("coursecast.frontend")
 
 
@@ -49,19 +51,18 @@ def api_call(method, path, **kwargs):
     return None
 
 
-def central_time(value):
-    local = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(CHICAGO)
+def central_time(value, *, include_date=True):
+    local = datetime.fromisoformat(value).astimezone(CHICAGO)
     clock = local.strftime("%I:%M").lstrip("0")
     if local.second or local.microsecond:
         clock += local.strftime(":%S")
     if local.microsecond:
         clock += f".{local.microsecond:06d}".rstrip("0")
-    return f"{local:%b %d, %Y} at {clock} {local:%p %Z}"
+    label = f"{clock} {local:%p %Z}"
+    return f"{local:%b %d, %Y} at {label}" if include_date else label
 
 
-def pick_replay_ticket(courses):
-    course = st.selectbox("Illinois course", sorted(courses))
-    sections = courses[course]
+def pick_replay_ticket(sections):
     selected = sections[0]
     if len(sections) > 1:
         examples = {
@@ -72,41 +73,113 @@ def pick_replay_ticket(courses):
                              help="Multiple historical sections can match the same Illinois course.")
         selected = examples[label]
 
-    ticket = st.selectbox("Historical ticket time (Central time)", selected["ticket_times"],
-                          format_func=central_time)
+    tickets_by_date = defaultdict(list)
+    origin = datetime.fromisoformat(selected["origin_at"])
+    tickets = selected["ticket_times"]
+    default_ticket = tickets[0]
+    for ticket in tickets:
+        instant = datetime.fromisoformat(ticket)
+        tickets_by_date[instant.astimezone(CHICAGO).date()].append(ticket)
+        if instant - origin == timedelta(hours=24):
+            default_ticket = ticket
+
+    date_column, time_column = st.columns(2)
+    with date_column:
+        ticket_date = st.date_input(
+            "Ticket date", datetime.fromisoformat(default_ticket).astimezone(CHICAGO).date(),
+            min_value=min(tickets_by_date), max_value=max(tickets_by_date), format="MM/DD/YYYY",
+        )
+    choices = tickets_by_date.get(ticket_date, [])
+    with time_column:
+        ticket = st.selectbox(
+            "Ticket time (Central time)", choices,
+            index=choices.index(default_ticket) if default_ticket in choices else 0,
+            format_func=lambda value: central_time(value, include_date=False),
+            placeholder="No forecast times", disabled=not choices, key=f"replay_ticket_time_{ticket_date}",
+        )
     return selected, ticket
 
 
-def show_replay():
-    options = api_call("GET", "/replay/options")
-    if options is None:
-        return
-    if options["contains_fixture_predictions"]:
-        st.warning("**Fixture data** · This export includes fictional predictions for testing.")
+def pick_spring_ticket(starts_at, ends_at):
+    starts = datetime.fromisoformat(starts_at).astimezone(CHICAGO)
+    ends = datetime.fromisoformat(ends_at).astimezone(CHICAGO)
+    date_column, time_column = st.columns(2)
+    with date_column:
+        ticket_date = st.date_input(
+            "Ticket date", starts.date(), min_value=starts.date(), max_value=ends.date(),
+            format="MM/DD/YYYY", key="spring_ticket_date",
+        )
+    with time_column:
+        if ticket_date is None:
+            return None
+        slots = [time(hour) for hour in range(0, 24, 3)]
+        if ticket_date == starts.date():
+            first_time = starts.time()
+            slots = [first_time, *(slot for slot in slots if slot > first_time)]
+        elif ticket_date == ends.date():
+            slots.append(ends.time())
+        clock = st.selectbox(
+            "Ticket time (Central time)", slots,
+            format_func=lambda slot: datetime.combine(ticket_date, slot, tzinfo=CHICAGO)
+            .strftime("%I:%M %p %Z").lstrip("0"),
+            key="spring_ticket_time",
+        )
+        return datetime.combine(ticket_date, clock, tzinfo=CHICAGO).isoformat()
 
-    courses = defaultdict(list)
-    for section in options["sections"]:
-        if course := section["uiuc_analog"]:
-            courses[course].append(section)
-    if not courses:
-        st.info("No Illinois course matches are available in this export.")
-        return
 
+def show_forecasts():
     picker, forecast_panel = st.columns([1, 1], gap="medium")
     with picker, st.container(border=True, key="replay_picker"):
         st.subheader("Choose a course and ticket", anchor=False)
-        selected, ticket = pick_replay_ticket(courses)
-        submitted = st.button("Show forecast", type="primary", width="stretch")
+        calendar = st.segmented_control(
+            "Calendar", [SPRING_CALENDAR, HISTORICAL_CALENDAR], default=SPRING_CALENDAR,
+            required=True, key="ticket_calendar",
+        )
+        spring = calendar == SPRING_CALENDAR
+        if spring:
+            options = api_call("GET", "/scenarios/options")
+            if options is None:
+                return
+            course = st.selectbox("Illinois course", options["courses"], key="spring_course")
+            ticket = pick_spring_ticket(options["starts_at"], options["ends_at"])
+        else:
+            options = api_call("GET", "/replay/options")
+            if options is None:
+                return
+            if options["contains_fixture_predictions"]:
+                st.warning("**Fixture data** · This export includes fictional predictions for testing.")
+            courses = defaultdict(list)
+            for section in options["sections"]:
+                if course := section["uiuc_analog"]:
+                    courses[course].append(section)
+            if not courses:
+                st.info("No Illinois course matches are available in this export.")
+                return
+            course = st.selectbox("Illinois course", sorted(courses), key="replay_course")
+            selected, ticket = pick_replay_ticket(courses[course])
+        submitted = st.button("Show forecast", type="primary", width="stretch",
+                              disabled=ticket is None)
 
     with forecast_panel, st.container(border=True, key="replay_forecast"):
-        st.subheader(f'{selected["uiuc_analog"]} seat estimate', anchor=False)
+        st.subheader(f"{course} seat estimate", anchor=False)
         with st.container(key="forecast_display"):
-            if submitted:
+            if ticket is None:
+                st.info("Choose a date with available forecast times.")
+            elif submitted and spring:
+                result = api_call("POST", "/scenarios/forecast", json={
+                    "course": course, "ticket_at": ticket,
+                })
+                if result is not None:
+                    show_probability(result["probability"], "Chance an open section stays open through this ticket")
+            elif submitted:
                 show_replay_result(selected, ticket, options["contains_fixture_predictions"])
             else:
                 st.caption("Select **Show forecast** to see the estimate for this ticket.")
         with st.container(key="forecast_context", gap="xxsmall"):
-            st.caption(f'Forecast made as of {central_time(selected["origin_at"])}')
+            if not spring:
+                st.caption(f'Forecast made as of {central_time(selected["origin_at"])}')
+            elif ticket is not None:
+                st.caption(f"Selected ticket · {central_time(ticket)}")
 
 def show_replay_result(selected, ticket, contains_fixture):
     result = api_call("POST", "/replay/forecast", json={
@@ -122,9 +195,18 @@ def show_replay_result(selected, ticket, contains_fixture):
         return
     if result["model_version"] == "fixture-v1" and not contains_fixture:
         st.warning("Fixture data. This prediction is fictional.")
-    probability = result["probability"]
-    percent = (Decimal(str(probability)) * 100).normalize()
-    st.metric("Estimated chance a seat is available at this ticket time.", f"{percent:f}%")
+    show_probability(result["probability"])
+
+
+def show_probability(probability, label="Estimated chance a seat is available at this ticket time."):
+    percent = Decimal(str(probability)) * 100
+    if 0 < percent < Decimal("0.01"):
+        display = "<0.01%"
+    elif Decimal("99.99") < percent < 100:
+        display = ">99.99%"
+    else:
+        display = f"{percent:.2f}".removesuffix(".00") + "%"
+    st.metric(label, display)
     st.progress(float(probability))
 
 
@@ -206,6 +288,6 @@ with st.container(key="coursecast_nav", horizontal=True, horizontal_alignment="d
 
 show_banner(mode)
 if mode == FORECAST:
-    show_replay()
+    show_forecasts()
 else:
     show_demo()

@@ -91,7 +91,7 @@
   background-color: var(--cc-paper);
 }
 
-.st-key-coursecast_nav button {
+:is(.st-key-coursecast_nav, .st-key-ticket_calendar) button {
   min-height: 2.15rem;
   padding: .25rem .85rem;
   border: 1px solid transparent;
@@ -101,13 +101,13 @@
   background: transparent;
 }
 
-.st-key-coursecast_nav button:hover {
+:is(.st-key-coursecast_nav, .st-key-ticket_calendar) button:hover {
   color: var(--cc-accent-dark);
   background: var(--cc-tint);
   border-color: transparent;
 }
 
-.st-key-coursecast_nav [data-testid="stButtonGroup"] button[data-selected]:not(:disabled) {
+:is(.st-key-coursecast_nav, .st-key-ticket_calendar) [data-testid="stButtonGroup"] button[data-selected]:not(:disabled) {
   color: var(--cc-accent-dark);
   background: #e4edf8;
   border-color: #d7e3f1;
@@ -247,6 +247,13 @@
   border-color: var(--cc-action-dark);
   background: var(--cc-action-dark);
   color: white;
+}
+
+.stApp .st-key-replay_picker button[kind="primary"]:disabled {
+  border-color: var(--cc-line);
+  background: #edf0f4;
+  color: var(--cc-muted);
+  cursor: not-allowed;
 }
 
 .stApp button:focus-visible {
